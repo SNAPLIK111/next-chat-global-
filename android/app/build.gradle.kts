@@ -1,11 +1,11 @@
 plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
-val endpoint = (System.getenv("LINIYA_API_URL") ?: "https://liniya-api.onrender.com").trimEnd('/')
+val endpoint = (System.getenv("LINIYA_API_URL") ?: "https://render-next-chat.onrender.com").trimEnd('/')
 require(Regex("https://[a-zA-Z0-9.-]+(:[0-9]+)?").matches(endpoint)) { "LINIYA_API_URL must use HTTPS" }
 android {
  namespace = "app.liniya.chat"; compileSdk = 35
  defaultConfig {
   applicationId = "app.liniya.chat"; minSdk = 26; targetSdk = 34
-  versionCode = 1; versionName = "1.0.0"
+  versionCode = 2; versionName = "1.1.0"
   buildConfigField("String", "API_URL", "\""+endpoint.replace("\"","\\\"")+"\"")
  }
  buildFeatures { buildConfig = true }

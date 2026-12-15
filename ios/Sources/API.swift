@@ -20,10 +20,10 @@ enum SessionKey {
  static func clear(){SecItemDelete(query as CFDictionary)}
 }
 enum API {
- static let base = "https://liniya-api.onrender.com"
+ static let base = "https://render-next-chat.onrender.com"
  static func request(_ path:String,token:String="",body:[String:Any]?=nil) async throws -> Data {
   guard let url=URL(string:base+path) else {throw APIError(text:"Неверный адрес",status:0)}
-  var req=URLRequest(url:url,timeoutInterval:35);req.setValue("application/json",forHTTPHeaderField:"Accept");if !token.isEmpty{req.setValue("Bearer "+token,forHTTPHeaderField:"Authorization")}
+  var req=URLRequest(url:url,timeoutInterval:80);req.setValue("application/json",forHTTPHeaderField:"Accept");if !token.isEmpty{req.setValue("Bearer "+token,forHTTPHeaderField:"Authorization")}
   if let body { req.httpMethod="POST";req.setValue("application/json",forHTTPHeaderField:"Content-Type");req.httpBody=try JSONSerialization.data(withJSONObject:body) }
   let (data,response)=try await URLSession.shared.data(for:req)
   guard let res=response as? HTTPURLResponse else {throw APIError(text:"Нет ответа сервера",status:0)}

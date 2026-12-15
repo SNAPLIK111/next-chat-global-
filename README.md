@@ -1,4 +1,6 @@
-# Линия · 1.0.0 (первая тестовая версия)
+**Обновление текущего приложения:** сначала прочитайте UPDATE-1.1.md. Сервер Render переустанавливать не надо.
+
+# Линия · Dark 1.1.0
 
 Полностью нативный клиент для Android (Kotlin / Android SDK) и iPhone (Swift / SwiftUI). Без игрового движка, Flutter, React Native, веб-интерфейса и WebView. Русский интерфейс; свой дизайн и логотип.
 
@@ -21,13 +23,13 @@ Render → New → Blueprint → выберите репозиторий. Bluepr
 
 ## 2. Приложение — отдельный репозиторий
 
-Распакуйте Liniya-Native-1.0.0.zip и загрузите ВСЁ содержимое в новый GitHub-репозиторий (например liniya-native). В том числе скрытую папку .github, android, ios, server, tools.
+Распакуйте Liniya-Dark-1.1.0.zip и загрузите ВСЁ содержимое в новый GitHub-репозиторий (например liniya-native). В том числе скрытую папку .github, android, ios, server, tools.
 
 GitHub → Settings → Secrets and variables → Actions → Variables → New repository variable:
 - Name: LINIYA_API_URL
 - Value: ваш полный HTTPS-адрес с Render без /health и без завершающего слеша.
 
-Для первой тестовой версии по умолчанию вшит https://liniya-api.onrender.com (это предполагаемое имя, не развёрнутый или подтверждённый адрес). Если Render выделит другой домен, обязательно задайте переменную.
+Для первой тестовой версии по умолчанию вшит https://render-next-chat.onrender.com (адрес уже развёрнутого сервера пользователя). Если Render выделит другой домен, обязательно задайте переменную.
 
 Actions → Liniya — Android and iPhone → Run workflow → android / iphone / both. После успешной сборки откройте Artifacts. APK подписан тестовым ключом сборочной машины; IPA без подписи, понадобится подписать для установки на iPhone. Для стабильного обновления Android понадобится собственный постоянный ключ подписи. Нативные toolchains и библиотеки загружаются runner-ом.
 

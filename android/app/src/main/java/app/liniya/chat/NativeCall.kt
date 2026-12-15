@@ -10,22 +10,38 @@ import org.webrtc.*
 import java.util.concurrent.Executors
 
 class NativeCall(val activity:MainActivity,val token:String,val info:JSONObject,val caller:Boolean,val onClosed:()->Unit) {
- val view=activity.col().apply{setBackgroundColor(0xff171c35.toInt());gravity=Gravity.CENTER;setPadding(activity.dp(12),activity.dp(15),activity.dp(12),activity.dp(12))}
+ val view=activity.col().apply{setBackgroundColor(activity.bg);gravity=Gravity.CENTER;setPadding(activity.dp(12),activity.dp(15),activity.dp(12),activity.dp(12))}
  val video=info.optInt("video")==1
  val id=info.getInt("id");val path="/calls/$id";val handler=Handler(Looper.getMainLooper());val io=Executors.newSingleThreadExecutor()
- val status=activity.label(if(caller)"Вызов…" else "Подключение…",16f,0xffcbd1f4.toInt());val local=SurfaceViewRenderer(activity);val remote=SurfaceViewRenderer(activity)
+ val status=activity.label(if(caller)"Вызов…" else "Подключение…",16f,activity.muted);val local=SurfaceViewRenderer(activity);val remote=SurfaceViewRenderer(activity)
  var egl:EglBase?=null;var factory:PeerConnectionFactory?=null;var remoteVideo:VideoTrack?=null;var pc:PeerConnection?=null;var audio:AudioTrack?=null;var audioSource:AudioSource?=null;var source:VideoSource?=null;var videoTrack:VideoTrack?=null;var capturer:CameraVideoCapturer?=null;var texture:SurfaceTextureHelper?=null
  var stopped=false;var started=false;var remoteSet=false;var offerStarted=false;var cursor=0;var busy=false;var muted=false;var cameraOn=true;val queued=mutableListOf<IceCandidate>()
  val manager=activity.getSystemService(Context.AUDIO_SERVICE) as AudioManager;val oldMode=manager.mode;val oldSpeaker=manager.isSpeakerphoneOn
  init{
-  activity.add(view,activity.label(if(caller)info.optString("callee_name") else info.optString("caller_name"),28f,Color.WHITE,true));activity.add(view,status)
-  val frame=FrameLayout(activity);if(video){frame.addView(remote,FrameLayout.LayoutParams(-1,-1));frame.addView(local,FrameLayout.LayoutParams(activity.dp(104),activity.dp(150),Gravity.END or Gravity.TOP));local.setZOrderMediaOverlay(true)}else{val mark=activity.label("☎",90f,0xffb7bcff.toInt());mark.gravity=Gravity.CENTER;frame.addView(mark,FrameLayout.LayoutParams(-1,-1))}
-  view.addView(frame,LinearLayout.LayoutParams(-1,0,1f));val controls=activity.row()
-  activity.add(controls,activity.button("Микрофон"){muted=!muted;audio?.setEnabled(!muted);status.text=if(muted)"Микрофон выключен" else "Микрофон включён"},1f)
-  if(video)activity.add(controls,activity.button("Камера"){cameraOn=!cameraOn;videoTrack?.setEnabled(cameraOn)},1f)
-  else activity.add(controls,activity.button("Динамик"){manager.isSpeakerphoneOn=!manager.isSpeakerphoneOn},1f)
-  activity.add(view,controls);activity.space(view);activity.add(view,activity.button("Завершить",true){end()})
+  val name=if(caller)info.optString("callee_name") else info.optString("caller_name")
+  activity.space(view,24);activity.add(view,activity.centerText(if(video)"Видеозвонок" else "Аудиозвонок",13f,activity.accent,true));activity.space(view,20)
+  activity.add(view,activity.centerText(name,28f,activity.ink,true));status.gravity=Gravity.CENTER;activity.add(view,status);activity.space(view,20)
+  val frame=FrameLayout(activity).apply{background=activity.rounded(activity.panel,24)}
+  if(video){
+   frame.addView(remote,FrameLayout.LayoutParams(-1,-1));frame.addView(local,FrameLayout.LayoutParams(activity.dp(108),activity.dp(150),Gravity.END or Gravity.TOP).apply{topMargin=activity.dp(12);rightMargin=activity.dp(12)});local.setZOrderMediaOverlay(true)
+  }else{
+   val av=activity.avatar(name,"",140);frame.addView(av,FrameLayout.LayoutParams(activity.dp(140),activity.dp(140),Gravity.CENTER))
+  }
+  view.addView(frame,LinearLayout.LayoutParams(-1,0,1f));activity.space(view,18)
+  val controls=activity.row().apply{gravity=Gravity.CENTER}
+  val micBox=activity.col().apply{gravity=Gravity.CENTER}
+  val mic=activity.icon("mic","Включить или выключить микрофон",false,58){muted=!muted;audio?.setEnabled(!muted);status.text=if(muted)"Микрофон выключен" else "Микрофон включён"}
+  micBox.addView(mic);micBox.addView(activity.centerText("Микрофон",12f,activity.muted));activity.add(controls,micBox,1f)
+  val other=activity.col().apply{gravity=Gravity.CENTER}
+  if(video){other.addView(activity.icon("video","Камера",false,58){cameraOn=!cameraOn;videoTrack?.setEnabled(cameraOn);status.text=if(cameraOn)"Камера включена" else "Камера выключена"});other.addView(activity.centerText("Камера",12f,activity.muted))}
+  else{other.addView(activity.icon("phone","Динамик",false,58){manager.isSpeakerphoneOn=!manager.isSpeakerphoneOn;status.text=if(manager.isSpeakerphoneOn)"Громкая связь" else "Обычный режим"});other.addView(activity.centerText("Динамик",12f,activity.muted))}
+  activity.add(controls,other,1f)
+  val endBox=activity.col().apply{gravity=Gravity.CENTER}
+  val endButton=activity.icon("end","Завершить звонок",false,58){end()}.apply{tone=Color.WHITE;background=activity.ripple(activity.danger,22)}
+  endBox.addView(endButton);endBox.addView(activity.centerText("Завершить",12f,activity.muted));activity.add(controls,endBox,1f)
+  activity.add(view,controls);activity.space(view,22)
  }
+
  fun start(){handler.post(poll)}
  val poll=object:Runnable{override fun run(){if(stopped)return;if(!busy){busy=true;io.execute{try{val state=API.obj(path,token);val accepted=state.optString("status")=="accepted";val ended=state.optString("status")=="ended";val ice=if(accepted&&!started)API.obj("/ice",token).getJSONArray("servers") else null;val signals=if(accepted&&started)API.list("$path/signals?after=$cursor",token)else emptyList();if(accepted)API.obj("$path/heartbeat",token,j());handler.post{if(stopped)return@post;if(ended){finish();return@post};try{if(accepted&&!started&&ice!=null)setup(ice);signals.forEach{cursor=it.getInt("id");receive(it)}}catch(e:Exception){status.text="Ошибка медиа: "+e.message;end()}}}catch(e:Exception){handler.post{if(!stopped)status.text="Восстановление связи…"}}finally{handler.post{busy=false}}}};handler.postDelayed(this,800)}}
  fun setup(ice:org.json.JSONArray){

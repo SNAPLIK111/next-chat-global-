@@ -22,7 +22,7 @@ object API {
  fun raw(path:String,token:String="",body:JSONObject?=null):String {
   val c=URL(BuildConfig.API_URL+path).openConnection() as HttpURLConnection
   try {
-   c.connectTimeout=35000;c.readTimeout=35000;c.instanceFollowRedirects=false
+   c.connectTimeout=80000;c.readTimeout=80000;c.instanceFollowRedirects=false
    c.setRequestProperty("Accept","application/json")
    if(token.isNotEmpty()) c.setRequestProperty("Authorization","Bearer "+token)
    if(body!=null){c.requestMethod="POST";c.doOutput=true;c.setRequestProperty("Content-Type","application/json");c.outputStream.use{it.write(body.toString().toByteArray(Charsets.UTF_8))}}
