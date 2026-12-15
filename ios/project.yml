@@ -1,0 +1,39 @@
+name: Liniya
+options:
+  bundleIdPrefix: app.liniya
+  deploymentTarget:
+    iOS: "16.0"
+packages:
+  WebRTC:
+    url: https://github.com/stasel/WebRTC.git
+    exactVersion: 150.0.0
+targets:
+  Liniya:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    dependencies:
+      - package: WebRTC
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.liniya.chat
+        PRODUCT_NAME: Liniya
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: "Линия"
+        UILaunchScreen: {}
+        NSCameraUsageDescription: "Камера нужна для видеозвонков."
+        NSMicrophoneUsageDescription: "Микрофон нужен для звонков и голосовых сообщений."
+        NSPhotoLibraryUsageDescription: "Выберите фотографию для профиля или чата."
+        ITSAppUsesNonExemptEncryption: false
+schemes:
+  Liniya:
+    build:
+      targets:
+        Liniya: all
