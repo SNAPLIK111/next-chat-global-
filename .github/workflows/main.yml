@@ -1,0 +1,65 @@
+name: Next Chat — Android and iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform
+        type: choice
+        default: both
+        options:
+          - both
+          - android
+          - iphone
+
+env:
+  LINIYA_API_URL: https://render-next-chat.onrender.com
+
+jobs:
+  android:
+    if: inputs.platform == 'both' || inputs.platform == 'android'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - working-directory: android
+        run: gradle :app:assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Next-Chat-Android
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+  iphone:
+    if: inputs.platform == 'both' || inputs.platform == 'iphone'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/set_endpoint.py
+      - run: brew install xcodegen
+      - working-directory: ios
+        run: xcodegen generate
+      - working-directory: ios
+        run: |
+          xcodebuild -project Liniya.xcodeproj \
+            -scheme Liniya \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO build
+      - run: |
+          mkdir -p Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/Liniya.app Payload/
+          zip -qr Next-Chat.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Next-Chat-iPhone
+          path: Next-Chat.ipa
